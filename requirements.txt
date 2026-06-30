@@ -1,0 +1,11 @@
+tensorflow>=2.16,<2.22
+opencv-python-headless>=4.9
+numpy>=1.26
+Pillow>=10.2
+Flask>=3.0
+Flask-Cors>=4.0
+Werkzeug>=3.0
+matplotlib>=3.8
+scikit-learn>=1.4
+reportlab>=4.1
+gunicorn>=21.2

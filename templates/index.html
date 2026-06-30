@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumen — Image Recognition System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">Lumen</span>
+    </div>
+    <nav class="topnav">
+      <a href="#upload">Recognize</a>
+      <a href="#history">History</a>
+      <a href="#about">About</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22.5" y2="12"/><line x1="4.4" y1="4.4" x2="6.5" y2="6.5"/><line x1="17.5" y1="17.5" x2="19.6" y2="19.6"/><line x1="4.4" y1="19.6" x2="6.5" y2="17.5"/><line x1="17.5" y1="6.5" x2="19.6" y2="4.4"/></g></svg>
+      <svg id="iconMoon" viewBox="0 0 24 24" width="18" height="18" style="display:none"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Computer vision · transfer learning</p>
+        <h1>Show it an image.<br>Lumen tells you<br>what it sees.</h1>
+        <p class="hero-sub">A MobileNetV2 classifier wrapped in a fast, focused interface — drop in any photo and get a ranked, confidence-scored read in under a second.</p>
+        <div class="hero-actions">
+          <a href="#upload" class="btn btn-primary">Recognize an image</a>
+          <a href="#about" class="btn btn-ghost">How it works</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>Backbone</dt><dd>MobileNetV2</dd></div>
+          <div><dt>Input</dt><dd>96 × 96 RGB</dd></div>
+          <div><dt>Pipeline</dt><dd>OpenCV → TF/Keras</dd></div>
+        </dl>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="aperture">
+          <div class="aperture-ring r1"></div>
+          <div class="aperture-ring r2"></div>
+          <div class="aperture-ring r3"></div>
+          <div class="aperture-cross"></div>
+          <div class="aperture-scan"></div>
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UPLOAD -->
+  <section class="panel" id="upload">
+    <div class="panel-head">
+      <p class="eyebrow">01 — Input</p>
+      <h2>Upload an image</h2>
+    </div>
+
+    {% if not model_ready %}
+    <div class="banner banner-warn">
+      No trained model found yet. Run <code>python train.py</code> first, then refresh this page.
+    </div>
+    {% endif %}
+
+    <div class="upload-grid">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload image">
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" hidden>
+        <div class="dropzone-inner" id="dropzoneInner">
+          <svg viewBox="0 0 24 24" width="30" height="30" class="dz-icon"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 16V4M12 4l-4 4M12 4l4 4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+          <p class="dz-title">Drag &amp; drop an image</p>
+          <p class="dz-sub">or click to browse — JPG, JPEG, PNG, up to 8MB</p>
+        </div>
+        <img id="previewImg" class="preview-img" alt="" hidden>
+      </div>
+
+      <div class="upload-side">
+        <div class="side-card">
+          <h3>What happens next</h3>
+          <ol class="step-list">
+            <li><span>1</span>OpenCV resizes, denoises and normalizes your image</li>
+            <li><span>2</span>The trained MobileNetV2 model scores every class</li>
+            <li><span>3</span>You get the top match plus the full top‑5 ranking</li>
+          </ol>
+        </div>
+        <button class="btn btn-primary btn-wide" id="recognizeBtn" disabled>Recognize image</button>
+        <p class="upload-status" id="uploadStatus"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="panel" id="results" hidden>
+    <div class="panel-head">
+      <p class="eyebrow">02 — Output</p>
+      <h2>Result</h2>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-image-card">
+        <img id="resultImg" alt="Uploaded image">
+      </div>
+
+      <div class="result-main-card">
+        <p class="result-label">Top prediction</p>
+        <h3 id="resultClass">—</h3>
+        <p class="result-confidence" id="resultConfidence">—</p>
+        <button class="btn btn-ghost btn-small" id="downloadReportBtn">Download PDF report</button>
+      </div>
+
+      <div class="result-list-card">
+        <p class="result-label">Top 5 predictions</p>
+        <ul class="rank-list" id="rankList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="panel" id="history">
+    <div class="panel-head">
+      <p class="eyebrow">03 — Log</p>
+      <h2>Prediction history</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr><th>File</th><th>Prediction</th><th>Confidence</th><th>Time</th></tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="4" class="empty-row">No predictions yet — recognize an image to populate this log.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="panel" id="about">
+    <div class="panel-head">
+      <p class="eyebrow">04 — System</p>
+      <h2>How it works</h2>
+    </div>
+    <div class="about-grid">
+      <div class="about-card">
+        <h4>Preprocessing</h4>
+        <p>Every upload is resized, converted to RGB, lightly denoised with a Gaussian blur, and normalized to a 0–1 range before it ever reaches the model.</p>
+      </div>
+      <div class="about-card">
+        <h4>Model</h4>
+        <p>A MobileNetV2 backbone, pretrained on ImageNet, is fine‑tuned with a custom classification head over either CIFAR‑10 or your own labeled dataset.</p>
+      </div>
+      <div class="about-card">
+        <h4>Confidence</h4>
+        <p>Predictions below a confidence floor are reported as unclassified rather than forced into the nearest class, so low‑certainty guesses stay honest.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>Lumen Image Recognition System</span>
+    <span class="footer-sep">·</span>
+    <span>TensorFlow · Keras · OpenCV · Flask</span>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
